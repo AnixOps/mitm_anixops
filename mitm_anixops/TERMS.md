@@ -1,7 +1,7 @@
 # mitm_anixops 用户协议与免责声明
 
 适用于 mitm_anixops（AnixOps MITM / 重写策略组件）的源代码、官方构建、runner 工具和文档。
-基准版本 2.2.0，来源：AnixOps Design `legal/terms.zh-CN.md`。软件许可见仓库根目录的 [`LICENSE`](../LICENSE)（Apache-2.0）。
+基准版本 2.2.1，来源：AnixOps Design `legal/terms.zh-CN.md`。软件许可见仓库根目录的 [`LICENSE`](../LICENSE)（Apache-2.0）。
 
 ## 产品补充条款
 
@@ -33,7 +33,7 @@
 下载、安装或使用 AnixOps 软件，即表示你已阅读并同意本协议。不同意的，请停止使用并删除。
 
 **提供地区。**我们不在中国大陆提供 AnixOps Net 客户端：不在中国大陆发行它的官方构建、安装包、更新和
-应用商店版本，不面向中国大陆推广，我们自行运营的下载渠道也不响应来自中国大陆的下载请求。
+应用商店版本，也不面向中国大陆推广。
 位于中国大陆的，请不要下载、安装或使用 AnixOps Net 客户端。AnixOps 软件不以规避任何国家或地区的
 网络管理规定为目的，我们也不为此提供支持。
 
