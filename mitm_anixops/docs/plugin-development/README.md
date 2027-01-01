@@ -101,6 +101,7 @@
 | `[Script]` | `http-request` / `http-response <url 正则> script-path=https://...,requires-body=true,binary-body-mode=false,max-size=...,timeout=...,tag=...,argument=...,enable=...` | 见第 5 节 | [loon-script-metadata](../compatibility/loon-script-metadata.md) |
 | `[Map Local]` | `<url 正则> data="..."` 或 `data=https://...`、`mock-response-body` | 不经源站直接回应；QX `echo-response` 翻译成这里 | [response-rewrite-common](../compatibility/response-rewrite-common.md) |
 | `[Rule]` | `URL-REGEX`、`DOMAIN`、`DOMAIN-SUFFIX`、`DOMAIN-KEYWORD` 配 `REJECT` 等策略 | 进入客户端分流模型；插件里的 `FINAL` 不支持（`unsupported`） | [loon-rule-reject](../compatibility/loon-rule-reject.md)、[loon-rule-routing-guard](../compatibility/loon-rule-routing-guard.md) |
+| `[Redirect]` | `<匹配条件>,<host[:port]> 或 <:port>`，例如 `IP-CIDR,203.0.113.10/32,{Server}:7000` | AnixOps 扩展段：路由前改写 TCP/UDP 目标；需用户单独确认，见 3.3 | 导入器行为，见下 |
 | 定时与事件脚本 | `cron "<表达式>" script-path=...`、`network-changed`、`generic`、QX `[task_local]` | 不进入 HTTP 管线，交给宿主调度；各平台是否执行以导入报告为准 | [cron-task-trigger](../compatibility/cron-task-trigger.md) |
 
 正则方言：客户端的核心启用了 PCRE2，常见 PCRE 写法（`(?i)`、`\d`、
@@ -108,7 +109,29 @@
 `${name}`、`$<name>`。本仓库默认构建是 POSIX ERE 加一组 PCRE 兼容写法，
 本地调试时请用 `PCRE2=1` 构建，与客户端保持一致（见第 8 节）。
 
-### 3.3 明确不支持或会被拒绝的写法
+### 3.3 流量重定向 `[Redirect]`
+
+`[Redirect]` 把匹配的 TCP/UDP 连接改发到另一个地址，语法与客户端“重定向”页相同：
+
+```text
+[Argument]
+Server = input,192.0.2.10,tag=服务器地址
+
+[Redirect]
+IP-CIDR,203.0.113.10/32,{Server}:7000
+AND,((DOMAIN-SUFFIX,game.example.test),(PROTOCOL,UDP)),{Server}
+```
+
+- 新目标写作 `host`、`host:port`、`[v6]:port` 或 `:port`；省略端口则保留原端口，`:port` 保留原主机。
+- 可用 `GEOIP`、`GEOSITE`、`RULE-SET` 之外的匹配条件；匹配不会解析域名。
+- `{参数名}` 取 `[Argument]` 里声明的默认值。
+- **重定向默认不生效。**启用前客户端列出全部“匹配条件 → 新目标”，由用户单独确认；插件更新后列表有变化须重新确认。未确认时插件其余部分照常工作。
+- 用户自己添加的重定向优先；插件之间按插件顺序，先匹配者生效；全部合计最多 256 行。
+- 只改目标地址，不改内容。原连接带 TLS 或自定义加密时，新目标要自己应答。
+- 改写后的地址仍按路由规则分流；指向 `127.0.0.1` 或局域网的目标，请确认规则让它直连。
+- 需要支持该功能的客户端版本；旧版本会忽略这一段。
+
+### 3.4 明确不支持或会被拒绝的写法
 
 - `[MITM] skip-server-cert-verify = true`：被拒绝（`unsupported`）。
   客户端不会替插件关闭上游证书校验。

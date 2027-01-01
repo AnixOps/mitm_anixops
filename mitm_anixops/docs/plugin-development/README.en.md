@@ -108,6 +108,7 @@ The high-frequency subset. The full surface, tests, and gaps are in
 | `[Script]` | `http-request` / `http-response <url regex> script-path=https://...,requires-body=true,binary-body-mode=false,max-size=...,timeout=...,tag=...,argument=...,enable=...` | See section 5 | [loon-script-metadata](../compatibility/loon-script-metadata.md) |
 | `[Map Local]` | `<url regex> data="..."` or `data=https://...`, `mock-response-body` | Answered without the origin; QX `echo-response` is translated here | [response-rewrite-common](../compatibility/response-rewrite-common.md) |
 | `[Rule]` | `URL-REGEX`, `DOMAIN`, `DOMAIN-SUFFIX`, `DOMAIN-KEYWORD` with `REJECT` and other policies | Feeds the client routing model; `FINAL` inside a plugin is `unsupported` | [loon-rule-reject](../compatibility/loon-rule-reject.md), [loon-rule-routing-guard](../compatibility/loon-rule-routing-guard.md) |
+| `[Redirect]` | `<matcher>,<host[:port]> or <:port>`, e.g. `IP-CIDR,203.0.113.10/32,{Server}:7000` | AnixOps extension: rewrites the TCP/UDP destination before routing; needs its own approval, see 3.3 | importer behaviour, below |
 | Scheduled and event scripts | `cron "<expr>" script-path=...`, `network-changed`, `generic`, QX `[task_local]` | Leave the HTTP pipeline and go to the host scheduler; per-platform support is shown in the import report | [cron-task-trigger](../compatibility/cron-task-trigger.md) |
 
 Regex dialect: the client's core is built with PCRE2, so common PCRE syntax
@@ -116,7 +117,29 @@ replacements accept `$1`, `${1}`, `\1`, `${name}`, `$<name>`. This
 repository's default build is POSIX ERE plus a PCRE-compatible subset, so
 build with `PCRE2=1` when debugging locally (section 8).
 
-### 3.3 Not supported or refused
+### 3.3 Traffic redirects: `[Redirect]`
+
+`[Redirect]` sends matching TCP/UDP connections to another address, in the same syntax as the client's Redirects page:
+
+```text
+[Argument]
+Server = input,192.0.2.10,tag=Server address
+
+[Redirect]
+IP-CIDR,203.0.113.10/32,{Server}:7000
+AND,((DOMAIN-SUFFIX,game.example.test),(PROTOCOL,UDP)),{Server}
+```
+
+- The new destination is `host`, `host:port`, `[v6]:port` or `:port`. A missing port keeps the original one; `:port` keeps the original host.
+- Any matcher except `GEOIP`, `GEOSITE` and `RULE-SET`. Matching never resolves a domain.
+- `{Name}` takes the default declared in `[Argument]`.
+- **Redirects are off by default.** Before they apply, the client lists every "matcher → new destination" line and the user approves them; a plugin update that changes the list asks again. Without approval the rest of the plugin still works.
+- The user's own redirects come first, then plugins in order; the first match wins; at most 256 lines in total.
+- Only the destination changes, never the content. If the original connection uses TLS or its own encryption, the new destination has to answer it.
+- The new address is still routed by the rules; make sure a `127.0.0.1` or LAN destination goes direct.
+- Needs a client version with this feature; older versions ignore the section.
+
+### 3.4 Not supported or refused
 
 - `[MITM] skip-server-cert-verify = true` is refused (`unsupported`). The
   client does not turn off upstream certificate validation for a plugin.
